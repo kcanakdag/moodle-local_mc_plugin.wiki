@@ -95,10 +95,12 @@ $collection->add_external_location_link(
 
 | Right | How to Exercise |
 |-------|-----------------|
-| **Access** | Request data export via MoodleConnect dashboard |
+| **Access** | Contact kerem@moodleconnect.com to request data export |
 | **Rectification** | Update data in Moodle; changes sync automatically |
-| **Erasure** | Contact support@moodleconnect.com |
-| **Portability** | Export from MoodleConnect dashboard |
+| **Erasure** | Contact kerem@moodleconnect.com for data deletion |
+| **Portability** | Contact kerem@moodleconnect.com for data export |
+
+> **Note**: Self-service data export is not currently available in the dashboard. All data requests must be made via email.
 
 ### Data Retention
 
@@ -109,7 +111,7 @@ $collection->add_external_location_link(
 | Scale | 90 days |
 | Enterprise | 365 days |
 
-After retention period, logs are automatically deleted.
+**Important**: Logs are retained in the database for 365 days regardless of plan tier. However, your plan determines how far back you can view logs in the dashboard. Older logs remain in the system but are not accessible through the UI based on your subscription level.
 
 ## Third-Party Tools
 
@@ -122,7 +124,7 @@ When you configure triggers to external tools (Airtable, webhooks, etc.):
 
 ## Data Processing Agreement
 
-For enterprise customers requiring a DPA, contact kerem@moodleconnect.com.
+For enterprise customers requiring a DPA, contact support@moodleconnect.com.
 
 ## Recommendations
 
@@ -136,14 +138,13 @@ For enterprise customers requiring a DPA, contact kerem@moodleconnect.com.
 ### For Security
 
 1. **Use strong passwords** — For MoodleConnect account
-2. **Enable 2FA** — When available
 3. **Limit admin access** — Only necessary staff should configure the plugin
 4. **Monitor logs** — Review trigger execution logs for anomalies
 
 ## Contact
 
-For privacy-related inquiries:
+For privacy-related inquiries and data requests:
 - **Email**: kerem@moodleconnect.com
-- **DPO**: Available for enterprise customers
+- **Response Time**: Typically within 48 hours
 
 For the full privacy policy, visit [moodleconnect.com/privacy](https://moodleconnect.com/privacy).
