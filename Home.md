@@ -18,7 +18,18 @@ MoodleConnect is a micro-SaaS platform that enables Moodle administrators to aut
 | [[FAQ]] | Frequently asked questions |
 | [[Privacy]] | Data handling and GDPR compliance |
 
+## How It Works
 
+```
+┌─────────────────┐     ┌──────────────────┐     ┌─────────────────┐
+│   Moodle LMS    │────▶│  MoodleConnect   │────▶│  External Tools │
+│                 │     │     Service      │     │                 │
+│ • User created  │     │ • Event routing  │     │ • Airtable      │
+│ • Enrollment    │     │ • Field mapping  │     │ • Webhooks      │
+│ • Completion    │     │ • Trigger logic  │     │ • Zapier        │
+│ • Grades        │     │                  │     │ • Custom APIs   │
+└─────────────────┘     └──────────────────┘     └─────────────────┘
+```
 
 ## Getting Started
 
@@ -42,8 +53,4 @@ Ready? Head to the [[Installation]] page to begin!
 
 - **Documentation**: [moodleconnect.com/docs](https://moodleconnect.com/docs)
 - **Issues**: [GitHub Issues](https://github.com/kcanakdag/moodle-local_mc_plugin/issues)
-- **Email**: kerem@moodleconnect.com
-
-
-
-
+- **Email**: support@moodleconnect.com
