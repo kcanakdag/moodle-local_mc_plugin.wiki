@@ -53,4 +53,4 @@ Ready? Head to the [[Installation]] page to begin!
 
 - **Documentation**: [moodleconnect.com/docs](https://moodleconnect.com/docs)
 - **Issues**: [GitHub Issues](https://github.com/kcanakdag/moodle-local_mc_plugin/issues)
-- **Email**: support@moodleconnect.com
+- **Email**: kerem@moodleconnect.com
