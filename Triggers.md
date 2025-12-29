@@ -11,8 +11,8 @@ Connections → Tools → Triggers
 ```
 
 1. **Connections**: User-level reusable credentials (e.g., your Airtable API token)
-2. **Tools**: Site-level configurations that reference a Connection (e.g., "Students Table")
-3. **Triggers**: Event-to-Tool mappings with field mappings
+2. **Tools**: Site-level configurations that reference a Connection
+3. **Triggers**: Event-to-Tool mappings with field mappings and filters
 
 This separation allows you to:
 - Reuse credentials across multiple sites
@@ -34,7 +34,7 @@ Connections store your external service credentials and can be reused across all
 - Name: "My Airtable Account"
 - Type: Airtable
 - Access Token: Your Airtable personal access token
-- Base ID: The Airtable base to use
+- Select a Base from the dropdown
 
 **For Webhooks:**
 - Name: "Slack Notifications"
@@ -46,44 +46,15 @@ Connections store your external service credentials and can be reused across all
 5. Click **Test Connection** to verify
 6. Save the connection
 
-> **Security Note**: Credentials are encrypted at rest. You can use the same connection across multiple sites safely.
+### Step 2: Add Tool to Site (Site Level)
 
-### Step 2: Create a Tool (Site Level)
-
-Tools are site-specific configurations that reference your connections.
+Tools connect your site to your connections.
 
 1. Select your site in the dashboard
 2. Go to **Connections** tab (site-level)
 3. Click **Add Tool**
-4. Configure:
-
-| Field | Description |
-|-------|-------------|
-| Name | Descriptive name (e.g., "Students Table") |
-| Connection | Select from your saved connections |
-| Tool Type | Auto-filled from connection |
-| Destination Config | Tool-specific settings (see below) |
-
-**Destination Config Examples:**
-
-For Airtable:
-```json
-{
-  "table_id": "tblXXXXXXXXXXXXXX",
-  "table_name": "Students"
-}
-```
-
-For Webhooks:
-```json
-{
-  "url": "https://hooks.slack.com/services/YOUR/WEBHOOK/URL",
-  "method": "POST"
-}
-```
-
-5. Click **Test Tool** to send a test request
-6. Save the tool
+4. Select from your saved connections
+5. The tool is now available for triggers
 
 ### Step 3: Create a Trigger
 
@@ -95,39 +66,66 @@ Triggers connect events to tools with field mappings.
 
 | Field | Description |
 |-------|-------------|
-| Name | Descriptive name (e.g., "New Users to Students Table") |
-| Event | Select from synced events (must sync schemas first!) |
+| Name | Descriptive name (e.g., "New Users to CRM") |
+| Event | Select event type (e.g., User Created) |
 | Tool | Select a configured tool |
-| Enabled | Toggle on/off |
+| Course Filter | Optional: filter by specific courses |
 
 ### Step 4: Map Fields
 
 The field mapper connects event data to destination fields:
 
-**Left side**: Destination fields (tool-specific)
+**Left side**: Destination fields (from your tool)
 - For Airtable: Column names from your table
 - For Webhooks: JSON keys in the payload
 
-**Right side**: Event fields (from synced schema)
-- `user.firstname`
-- `user.lastname`
-- `user.email`
-- `timecreated`
+**Right side**: Event fields (from Moodle)
+- `{{user.email}}`
+- `{{user.firstname}}`
+- `{{course.fullname}}`
+- `{{timecreated}}`
 
 **Example mapping:**
 ```
-First Name          ←  user.firstname
-Last Name           ←  user.lastname
-Email               ←  user.email
-Registration Date   ←  timecreated
+Email               ←  {{user.email}}
+First Name          ←  {{user.firstname}}
+Last Name           ←  {{user.lastname}}
+Registration Date   ←  {{timecreated}}
 ```
 
 ### Step 5: Save and Test
 
 1. Click **Save Trigger**
-2. Trigger a test event in Moodle (e.g., create a user)
-3. Check the **Logs** tab to verify execution
-4. Verify data appears in your destination tool
+2. **Reverse sync happens automatically** — Moodle plugin is notified to start sending this event type
+3. Trigger a test event in Moodle (e.g., create a user)
+4. Check the **Logs** tab to verify execution
+
+## Course Filtering
+
+Filter which courses trigger events:
+
+| Mode | Behavior |
+|------|----------|
+| All courses | Events from any course (default) |
+| Include only | Only events from selected courses |
+| Exclude | Events from all courses except selected |
+
+**Use cases:**
+- Only track completions for specific training courses
+- Exclude test/sandbox courses from notifications
+- Filter enrollments to production courses only
+
+## Multiple Actions per Trigger
+
+A single trigger can send data to multiple tools:
+
+1. Create trigger with first action
+2. Click **Add Action**
+3. Select another tool
+4. Configure separate field mappings
+5. Actions execute in order
+
+**Use case**: Send new enrollments to both Airtable (for tracking) and a webhook (for notifications).
 
 ## Real-World Examples
 
@@ -136,100 +134,63 @@ Registration Date   ←  timecreated
 **Goal**: Automatically add new Moodle users to an Airtable CRM
 
 **Setup:**
-1. **Connection**: "My Airtable" (token + base ID)
-2. **Tool**: "CRM - Students" (table: "Students")
+1. **Connection**: "My Airtable" (token + base)
+2. **Tool**: Add connection to your site
 3. **Trigger**: 
-   - Event: `\core\event\user_created`
+   - Event: User Created
+   - Table: Select your "Students" table
    - Mappings:
-     - `First Name` ← `user.firstname`
-     - `Last Name` ← `user.lastname`
-     - `Email` ← `user.email`
-     - `Student ID` ← `user.idnumber`
-     - `Registered` ← `timecreated`
+     - `First Name` ← `{{user.firstname}}`
+     - `Last Name` ← `{{user.lastname}}`
+     - `Email` ← `{{user.email}}`
+     - `Registered` ← `{{timecreated}}`
 
 ### Example 2: Course Completions to Webhook
 
 **Goal**: Send completion notifications to an external system
 
 **Setup:**
-1. **Connection**: "Internal API" (webhook URL + auth header)
-2. **Tool**: "Completion Webhook" (POST to /api/completions)
+1. **Connection**: "Internal API" (webhook URL)
+2. **Tool**: Add to site
 3. **Trigger**:
-   - Event: `\core\event\course_completed`
+   - Event: Course Completed
+   - Course Filter: Include only "Certification" courses
    - Mappings:
-     - `student_email` ← `user.email`
-     - `course_name` ← `course.fullname`
-     - `course_code` ← `course.idnumber`
-     - `completed_at` ← `timecreated`
+     - `student_email` ← `{{user.email}}`
+     - `course_name` ← `{{course.fullname}}`
+     - `completed_at` ← `{{timecreated}}`
 
-### Example 3: Assignment Submissions to Slack
+### Example 3: Filtered Enrollments
 
-**Goal**: Get Slack notifications when students submit assignments
+**Goal**: Track enrollments only for production courses
 
 **Setup:**
-1. **Connection**: "Slack Webhook" (Slack incoming webhook URL)
-2. **Tool**: "Assignment Alerts" (POST with custom payload)
-3. **Trigger**:
-   - Event: `\mod_assign\event\assessable_submitted`
-   - Mappings:
-     - `text` ← `user.fullname` (format: "Student Name submitted Assignment")
-     - `course` ← `course.fullname`
-     - `timestamp` ← `timecreated`
+1. **Trigger**: User Enrolled
+2. **Course Filter**: Exclude test courses (IDs: 5, 12, 15)
+3. **Mappings**: Student info + course info
 
-## Advanced Features
+## Airtable-Specific Features
 
-### Multiple Actions per Trigger
+### Action Modes
 
-A single trigger can send data to multiple tools:
+| Mode | Behavior |
+|------|----------|
+| Create | Always create new records |
+| Update | Update existing record (requires unique field) |
+| Upsert | Create or update based on unique field |
 
-1. Create trigger with first tool
-2. Click **Add Action**
-3. Select another tool
-4. Configure separate field mappings
-5. Actions execute in order
+### Unique Key Field
 
-**Use case**: Send new enrollments to both Airtable (for tracking) and Slack (for notifications).
+For update/upsert modes, specify which field identifies unique records:
+- Email for user records
+- Course ID + User ID for enrollment records
 
-### Conditional Logic (Coming Soon)
+### Field Behaviors
 
-Filter which events trigger actions based on conditions:
-- Only trigger for specific courses
-- Only for users with certain roles
-- Only during specific time periods
-
-### Upsert Operations (Airtable)
-
-For Airtable tools, you can configure upsert behavior:
-- **Create only**: Always create new records
-- **Update if exists**: Update existing record based on a unique field
-- **Create or update**: Upsert based on match field
-
-## Field Mapping Reference
-
-### Source Field Syntax
-
-Event fields use dot notation to access nested data:
-
-| Syntax | Description | Example |
-|--------|-------------|---------|
-| `user.email` | User's email address | `student@example.com` |
-| `user.firstname` | User's first name | `John` |
-| `course.fullname` | Course full name | `Introduction to Python` |
-| `course.idnumber` | Course ID number | `CS101` |
-| `timecreated` | Event timestamp (Unix) | `1704067200` |
-| `other.assignmentid` | Event-specific data | `42` |
-
-### Destination Field Types
-
-**Airtable:**
-- Use exact column names from your table
-- Supports all Airtable field types
-- Dates: Send Unix timestamps or ISO 8601 strings
-
-**Webhooks:**
-- Use any JSON key names
-- Nested objects supported: `{"user": {"email": "..."}}` ← `user.email`
-- Arrays supported for multi-value fields
+Control how fields are updated:
+- **Replace**: Overwrite existing value
+- **Append**: Add to existing value (for text fields)
+- **Skip if exists**: Only set if field is empty
 
 ## Managing Triggers
 
@@ -240,60 +201,57 @@ Toggle triggers without deleting:
 - Test new configurations safely
 - Seasonal automations
 
+When disabled, the event is removed from Moodle's monitored list (reverse sync).
+
 ### Viewing Logs
 
 Check trigger execution in the **Logs** tab:
 - Event received timestamp
-- Processing status (pending, completed, failed)
-- Tool request/response
-- Error messages
-- Retry attempts
+- Processing status (pending, queued, completed, failed)
+- Tool request/response details
+- Error messages and retry attempts
 
 ### Editing Triggers
 
 1. Click trigger name to edit
-2. Modify event, tool, or mappings
+2. Modify event, tool, mappings, or filters
 3. Save changes
-4. Existing queued events use old configuration
-5. New events use updated configuration
+4. Reverse sync updates Moodle automatically
 
 ## Troubleshooting
 
 | Issue | Cause | Solution |
 |-------|-------|----------|
-| "Tool not found" | Tool deleted or disabled | Recreate tool or select different one |
-| "Event schema not found" | Schema not synced | Go to Moodle plugin, sync schemas |
+| Trigger not firing | Event not occurring | Verify action happens in Moodle |
+| "Tool not found" | Tool deleted | Recreate tool or select different one |
 | "Authentication failed" | Invalid credentials | Update connection credentials |
-| "Field not found" | Mapping to non-existent field | Check destination field names |
-| "Rate limited" | Too many requests | Reduce event frequency or upgrade plan |
-| Trigger not firing | Event not enabled in Moodle | Check plugin settings, enable event |
+| "Field not found" | Wrong field name | Check destination field names |
+| Events filtered | Course filter active | Check course filter settings |
 
 ### Debug Checklist
 
-1. ✅ Event enabled in Moodle plugin settings?
-2. ✅ Schema synced to MoodleConnect?
+1. ✅ Trigger enabled?
+2. ✅ Tool configured correctly?
 3. ✅ Connection credentials valid?
-4. ✅ Tool configured correctly?
-5. ✅ Trigger enabled?
-6. ✅ Field mappings match destination fields?
-7. ✅ Event actually occurring in Moodle?
+4. ✅ Field mappings match destination?
+5. ✅ Course filter not excluding the event?
+6. ✅ Event actually occurring in Moodle?
 
 Enable debug mode in the Moodle plugin to see events in real-time.
 
 ## Best Practices
 
 1. **Name clearly**: Use descriptive names like "New Users → CRM" not "Trigger 1"
-2. **Test first**: Always test with sample data before enabling
-3. **Start simple**: Begin with one tool, add more actions later
+2. **Test first**: Create a test record before enabling for production
+3. **Use course filters**: Reduce noise and save quota
 4. **Monitor logs**: Check logs regularly for errors
-5. **Use connections**: Reuse connections instead of inline credentials
-6. **Document mappings**: Add notes about why fields are mapped certain ways
+5. **Start simple**: Begin with one action, add more later
 
 ## Limits by Plan
 
 | Plan | Triggers | Events/Month | Log Retention |
 |------|----------|--------------|---------------|
-| Free | 3 | 1,000 | 7 days |
+| Free | Unlimited | 1,000 | 7 days |
 | Pro | Unlimited | 10,000 | 30 days |
 | Scale | Unlimited | 50,000 | 90 days |
 | Enterprise | Unlimited | Unlimited | 365 days |

@@ -2,6 +2,12 @@
 
 This guide covers all methods for installing the MoodleConnect plugin on your Moodle site.
 
+## Requirements
+
+- **Moodle**: 4.0 or higher
+- **PHP**: 7.4 or higher
+- **HTTPS**: Required for secure communication
+
 ## Method 1: Moodle Plugin Installer (Recommended)
 
 The easiest way to install the plugin:
@@ -66,6 +72,8 @@ To upgrade to a newer version:
 2. Replace the `local/mc_plugin` folder with the new files
 3. Visit **Site administration → Notifications**
 4. Moodle will run any necessary database upgrades
+
+> **Important**: Plugin version 5.0.0 or higher is required for full functionality including reverse sync and event limit management.
 
 ## Uninstalling
 

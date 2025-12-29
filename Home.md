@@ -12,7 +12,7 @@ MoodleConnect is a micro-SaaS platform that enables Moodle administrators to aut
 |------|-------------|
 | [[Installation]] | How to install the plugin |
 | [[Configuration]] | Setting up and connecting to MoodleConnect |
-| [[Events]] | Understanding and selecting Moodle events |
+| [[Events]] | Understanding Moodle events |
 | [[Triggers]] | Creating automations in the dashboard |
 | [[Troubleshooting]] | Common issues and solutions |
 | [[FAQ]] | Frequently asked questions |
@@ -22,24 +22,38 @@ MoodleConnect is a micro-SaaS platform that enables Moodle administrators to aut
 
 ```
 ┌─────────────────┐     ┌──────────────────┐     ┌─────────────────┐
-│   Moodle LMS    │────▶│  MoodleConnect   │────▶│  External Tools │
+│   Moodle LMS    │◀───▶│  MoodleConnect   │────▶│  External Tools │
 │                 │     │     Service      │     │                 │
 │ • User created  │     │ • Event routing  │     │ • Airtable      │
 │ • Enrollment    │     │ • Field mapping  │     │ • Webhooks      │
 │ • Completion    │     │ • Trigger logic  │     │ • Zapier        │
-│ • Grades        │     │                  │     │ • Custom APIs   │
+│ • Grades        │     │ • Course filters │     │ • Custom APIs   │
 └─────────────────┘     └──────────────────┘     └─────────────────┘
+        ▲                       │
+        │    Reverse Sync       │
+        └───────────────────────┘
 ```
+
+**Reverse Sync**: When you create triggers in MoodleConnect, the service automatically tells your Moodle plugin which events to capture. No manual event selection needed!
+
+## Key Features
+
+- **One-Click Connection**: Connect your Moodle site with a single click
+- **Automatic Event Sync**: Events flow from Moodle to your tools in real-time
+- **Reverse Sync**: MoodleConnect automatically configures which events Moodle sends based on your triggers
+- **Course Filtering**: Filter events by course (include/exclude specific courses)
+- **Multiple Actions**: One trigger can send data to multiple tools
+- **Field Mapping**: Visual mapper connects event fields to destination fields
 
 ## Getting Started
 
 1. **Create a MoodleConnect account** at [moodleconnect.com](https://moodleconnect.com)
 2. **Install the plugin** in your Moodle site
-3. **Connect your site** using the one-click OAuth flow
-4. **Select events** to monitor
-5. **Create triggers** in the MoodleConnect dashboard
+3. **Click "Connect to MoodleConnect"** in plugin settings
+4. **Create triggers** in the MoodleConnect dashboard
+5. Done! Events automatically flow based on your triggers.
 
-Ready? Head to the [[Installation]] page to begin!
+That's it! The plugin handles everything else automatically.
 
 ## Requirements
 
@@ -47,10 +61,11 @@ Ready? Head to the [[Installation]] page to begin!
 |-----------|-----------------|
 | Moodle | 4.0+ |
 | PHP | 7.4+ |
+| Plugin | v5.0.0+ |
 | HTTPS | Required for secure communication |
 
 ## Support
 
-- **Documentation**: [moodleconnect.com/docs](https://moodleconnect.com/docs)
+- **Documentation**: This wiki
 - **Issues**: [GitHub Issues](https://github.com/kcanakdag/moodle-local_mc_plugin/issues)
 - **Email**: kerem@moodleconnect.com

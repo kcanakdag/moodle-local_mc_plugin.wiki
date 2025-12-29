@@ -6,9 +6,23 @@ MoodleConnect can capture any Moodle event. This page explains how events work a
 
 1. **Something happens in Moodle** (user enrolls, submits assignment, etc.)
 2. **Moodle fires an event** with relevant data
-3. **MoodleConnect plugin captures it** (if enabled in settings)
-4. **Data is sent to MoodleConnect service** via secure API
-5. **Triggers execute** based on your configuration
+3. **MoodleConnect plugin checks** if this event has an active trigger
+4. **If yes, data is sent** to MoodleConnect via secure API
+5. **Triggers execute** and data flows to your configured tools
+
+## Automatic Event Selection
+
+You don't need to manually select events in Moodle! Here's how it works:
+
+1. You create a trigger in MoodleConnect dashboard for "User Created"
+2. MoodleConnect sends a **reverse sync** to your Moodle plugin
+3. Plugin automatically starts capturing `\core\event\user_created`
+4. When you delete the trigger, the plugin stops sending that event
+
+This means:
+- **No manual event selection** in Moodle settings
+- **No schema sync buttons** to click
+- **Events only sent when needed** (saves your monthly quota)
 
 ## Event Data Structure
 
@@ -18,13 +32,11 @@ Each event contains:
 |-------|-------------|
 | `eventname` | Full event class name (e.g., `\core\event\user_created`) |
 | `timecreated` | Unix timestamp when event occurred |
-| `userid` | User who triggered the event |
-| `relateduserid` | User the event is about (if different) |
-| `courseid` | Related course ID (if applicable) |
-| `contextid` | Moodle context ID |
+| `user` | Full user object with email, name, etc. |
+| `course` | Course object (if applicable) |
 | `other` | Event-specific additional data |
 
-Plus enriched data like full user profiles, course details, etc.
+The plugin enriches events with full user profiles, course details, and related data automatically.
 
 ## Event Categories
 
@@ -37,7 +49,6 @@ Plus enriched data like full user profiles, course details, etc.
 | `\core\event\user_deleted` | User account deleted |
 | `\core\event\user_loggedin` | User logs in |
 | `\core\event\user_loggedout` | User logs out |
-| `\core\event\user_password_updated` | Password changed |
 
 ### Enrollment Events
 
@@ -84,30 +95,34 @@ Plus enriched data like full user profiles, course details, etc.
 | `\core\event\group_member_removed` | User removed from group |
 | `\core\event\group_created` | New group created |
 
-## Schema Sync
+## Course Filtering
 
-When you sync schemas, MoodleConnect learns:
+MoodleConnect supports filtering events by course. When creating a trigger, you can:
 
-- What fields each event contains
-- Data types of each field
-- Nested object structures (e.g., `user.email`, `course.fullname`)
+- **All courses**: Send events from any course (default)
+- **Include only**: Only send events from specific courses
+- **Exclude**: Send events from all courses except specific ones
 
-This enables the visual field mapper in the dashboard.
+Course filters are applied at both the Moodle plugin level (to save bandwidth) and the MoodleConnect backend (for reliability).
 
-## Finding More Events
+## Custom Events
 
-Moodle has hundreds of events. To discover them:
+If your Moodle has custom plugins that fire standard Moodle events, MoodleConnect can capture them too. Just create a trigger for the custom event type in the dashboard.
+
+## Finding Event Names
+
+To discover available events:
 
 1. Enable **Debug Mode** in plugin settings
 2. Perform actions in Moodle
 3. Check the debug log to see event names
-4. Add desired events to your monitored list
+4. Use those event names when creating triggers
 
 Or browse the [Moodle Events Documentation](https://docs.moodle.org/dev/Events_API).
 
 ## Best Practices
 
-1. **Start small** — Monitor only events you need
-2. **Test first** — Use debug mode to verify events fire as expected
-3. **Sync schemas** — Always sync after adding new events
-4. **Consider volume** — High-frequency events (like `course_viewed`) generate lots of data
+1. **Start with common events** — User created, enrollment, completion
+2. **Use course filters** — Reduce noise by filtering to relevant courses
+3. **Consider volume** — High-frequency events (like `course_viewed`) use more quota
+4. **Test first** — Use debug mode to verify events fire as expected
