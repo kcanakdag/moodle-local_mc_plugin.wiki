@@ -4,23 +4,23 @@
 
 ### What is MoodleConnect?
 
-MoodleConnect is a service that connects your Moodle LMS to external tools like Airtable, webhooks, and more. It captures Moodle events and routes them to your configured destinations based on triggers you define.
+MoodleConnect is a service that connects your Moodle LMS to external tools like Airtable, Google Sheets, webhooks, and more. It captures Moodle events and routes them to your configured destinations based on automations you define.
 
 ### Is MoodleConnect free?
 
 MoodleConnect offers a free tier with:
-- Unlimited triggers
+- Unlimited automations
 - 1,000 events/month
 - 7-day log retention
 
-Paid plans offer higher event limits and longer retention. All plans have unlimited triggers.
+Paid plans offer higher event limits and longer retention. All plans have unlimited automations.
 
 ### Do I need coding skills?
 
 No! MoodleConnect is designed for administrators without programming experience. The visual interface lets you:
 - Connect with one click
 - Map fields with drag-and-drop
-- Configure tools with simple forms
+- Configure destinations with simple forms
 
 ### Is my data secure?
 
@@ -58,15 +58,15 @@ The plugin is designed for standard Moodle. It may work with Totara but isn't of
 
 ### Do I need to select events in Moodle?
 
-No! MoodleConnect uses **reverse sync** — when you create a trigger in the dashboard, the plugin is automatically told which events to send. No manual event selection needed.
+No! MoodleConnect uses **reverse sync** — when you create an automation in the dashboard, the plugin is automatically told which events to send. No manual event selection needed.
 
 ### Can I connect multiple Moodle sites?
 
-Yes! Each Moodle site connects independently. In your MoodleConnect dashboard, each site appears separately with its own triggers and logs.
+Yes! Each Moodle site connects independently. In your MoodleConnect dashboard, each site appears separately with its own automations and logs.
 
 ### What if I change my Moodle URL?
 
-You'll need to reconnect. Click "Reconnect" in plugin settings after changing your URL. Your triggers and configuration are preserved.
+You'll need to reconnect. Click "Reconnect" in plugin settings after changing your URL. Your automations and configuration are preserved.
 
 ### What happens if someone else connects my Moodle site?
 
@@ -94,25 +94,37 @@ Events are sent in real-time as they occur. There's no batching or delay.
 
 ### Can I filter events by course?
 
-Yes! When creating a trigger, you can:
+Yes! When creating an automation, you can:
 - Send events from all courses (default)
 - Include only specific courses
 - Exclude specific courses
 
-## Triggers
+### What happens if an event fails?
 
-### How many triggers can I create?
+MoodleConnect automatically retries failed events with exponential backoff:
+- 1st retry: 30 seconds
+- 2nd retry: 2 minutes
+- 3rd retry: 10 minutes
+- 4th retry: 30 minutes
+- 5th retry: 1 hour
 
-**Unlimited on all plans!** Create as many triggers as you need.
+After 5 attempts, the event is marked as failed. You can see all attempts in the Logs tab.
+
+## Automations
+
+### How many automations can I create?
+
+**Unlimited on all plans!** Create as many automations as you need.
 
 ### Can one event trigger multiple actions?
 
-Yes! A single trigger can have multiple actions, each sending to different tools with different field mappings.
+Yes! A single automation can have multiple actions, each sending to different destinations with different field mappings.
 
-### What tools are supported?
+### What destinations are supported?
 
 Currently:
-- **Airtable** — Full support with create/update/upsert modes
+- **Airtable** — Full support with create/upsert modes and field behaviors
+- **Google Sheets** — Full support with create/upsert modes and field behaviors
 - **Webhooks** — Any HTTP endpoint (Zapier, Make, custom APIs, etc.)
 
 More integrations coming soon!
@@ -139,6 +151,10 @@ Monthly, based on your account creation date.
 
 Yes, all received events count regardless of processing outcome.
 
+### Do retries count against my limit?
+
+No, only the initial event receipt counts. Retries don't consume additional quota.
+
 ## Billing
 
 ### What are the plan limits?
@@ -150,7 +166,7 @@ Yes, all received events count regardless of processing outcome.
 | Scale | 50,000 | 90 days | $49/mo |
 | Enterprise | Unlimited | 365 days | Contact us |
 
-All plans include unlimited triggers and sites.
+All plans include unlimited automations and sites.
 
 ### Is there a money-back guarantee?
 
@@ -169,7 +185,7 @@ Yes, you can cancel at any time. Your subscription continues until the end of th
 ### Events aren't being sent
 
 1. Check plugin is connected (green status in Moodle)
-2. Verify you have active triggers in the dashboard
+2. Verify you have active automations in the dashboard
 3. Enable debug mode and check the log
 4. Ensure plugin version is 5.0.0+
 
@@ -177,15 +193,28 @@ See [[Troubleshooting]] for detailed steps.
 
 ### How do I test if it's working?
 
-1. Create a trigger for "User Created"
+1. Create an automation for "User Created"
 2. Create a test user in Moodle
 3. Check the Logs tab in MoodleConnect dashboard
-4. Verify data appears in your destination tool
+4. Verify data appears in your destination
 
 ### Where are the logs?
 
 - **Plugin debug log**: `{moodledata}/moodleconnect_debug.log`
-- **Trigger execution logs**: MoodleConnect dashboard → Site → Logs
+- **Automation execution logs**: MoodleConnect dashboard → Site → Logs
+
+### What do the event statuses mean?
+
+| Status | Meaning |
+|--------|---------|
+| `received` | Event arrived from Moodle |
+| `pending` | Matched automation, awaiting queue |
+| `queued` | In job queue, waiting for worker |
+| `processing` | Worker is executing |
+| `completed` | Successfully sent to destination |
+| `retrying` | Failed, scheduled for retry |
+| `failed` | Exhausted all retries |
+| `blocked` | Rejected due to limit exceeded |
 
 ## Privacy & Compliance
 
@@ -198,7 +227,7 @@ Yes. The plugin includes a Privacy API implementation that:
 
 ### What data leaves my Moodle server?
 
-Only data from events that have active triggers. You control exactly what's transmitted through your trigger configuration.
+Only data from events that have active automations. You control exactly what's transmitted through your automation configuration.
 
 ### Can I delete transmitted data?
 
