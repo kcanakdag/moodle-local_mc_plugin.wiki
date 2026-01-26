@@ -4,7 +4,7 @@ Welcome to the MoodleConnect plugin documentation! This wiki provides comprehens
 
 ## What is MoodleConnect?
 
-MoodleConnect is a micro-SaaS platform that enables Moodle administrators to automatically sync events (user creation, course enrollment, assignment submissions, etc.) to external services like Airtable, webhooks, and more — without writing any code.
+MoodleConnect is a micro-SaaS platform that enables Moodle administrators to automatically sync events (user creation, course enrollment, assignment submissions, etc.) to external services like Airtable, Google Sheets, webhooks, and more — without writing any code.
 
 ## Quick Links
 
@@ -12,8 +12,8 @@ MoodleConnect is a micro-SaaS platform that enables Moodle administrators to aut
 |------|-------------|
 | [[Installation]] | How to install the plugin |
 | [[Configuration]] | Setting up and connecting to MoodleConnect |
-| [[Events]] | Understanding Moodle events |
-| [[Triggers]] | Creating automations in the dashboard |
+| [[Events]] | Understanding Moodle events and processing |
+| [[Automations]] | Creating automations in the dashboard |
 | [[Troubleshooting]] | Common issues and solutions |
 | [[FAQ]] | Frequently asked questions |
 | [[Privacy]] | Data handling and GDPR compliance |
@@ -22,11 +22,11 @@ MoodleConnect is a micro-SaaS platform that enables Moodle administrators to aut
 
 ```
 ┌─────────────────┐     ┌──────────────────┐     ┌─────────────────┐
-│   Moodle LMS    │◀───▶│  MoodleConnect   │────▶│  External Tools │
+│   Moodle LMS    │◀───▶│  MoodleConnect   │────▶│  Destinations   │
 │                 │     │     Service      │     │                 │
 │ • User created  │     │ • Event routing  │     │ • Airtable      │
-│ • Enrollment    │     │ • Field mapping  │     │ • Webhooks      │
-│ • Completion    │     │ • Trigger logic  │     │ • Zapier        │
+│ • Enrollment    │     │ • Field mapping  │     │ • Google Sheets │
+│ • Completion    │     │ • Automation     │     │ • Webhooks      │
 │ • Grades        │     │ • Course filters │     │ • Custom APIs   │
 └─────────────────┘     └──────────────────┘     └─────────────────┘
         ▲                       │
@@ -34,24 +34,25 @@ MoodleConnect is a micro-SaaS platform that enables Moodle administrators to aut
         └───────────────────────┘
 ```
 
-**Reverse Sync**: When you create triggers in MoodleConnect, the service automatically tells your Moodle plugin which events to capture. No manual event selection needed!
+**Reverse Sync**: When you create automations in MoodleConnect, the service automatically tells your Moodle plugin which events to capture. No manual event selection needed!
 
 ## Key Features
 
 - **One-Click Connection**: Connect your Moodle site with a single click
-- **Automatic Event Sync**: Events flow from Moodle to your tools in real-time
-- **Reverse Sync**: MoodleConnect automatically configures which events Moodle sends based on your triggers
+- **Automatic Event Sync**: Events flow from Moodle to your destinations in real-time
+- **Reverse Sync**: MoodleConnect automatically configures which events Moodle sends based on your automations
 - **Course Filtering**: Filter events by course (include/exclude specific courses)
-- **Multiple Actions**: One trigger can send data to multiple tools
+- **Multiple Actions**: One automation can send data to multiple destinations
 - **Field Mapping**: Visual mapper connects event fields to destination fields
+- **Automatic Retries**: Failed events are automatically retried with exponential backoff
 
 ## Getting Started
 
 1. **Create a MoodleConnect account** at [moodleconnect.com](https://moodleconnect.com)
 2. **Install the plugin** in your Moodle site
 3. **Click "Connect to MoodleConnect"** in plugin settings
-4. **Create triggers** in the MoodleConnect dashboard
-5. Done! Events automatically flow based on your triggers.
+4. **Create automations** in the MoodleConnect dashboard
+5. Done! Events automatically flow based on your automations.
 
 That's it! The plugin handles everything else automatically.
 
