@@ -9,21 +9,23 @@ This page explains how MoodleConnect handles data and helps you maintain complia
 │   Your Moodle   │───── HTTPS ───────▶│  MoodleConnect   │
 │     Server      │◀──────────────────│     Service      │
 │                 │   Reverse Sync     │                  │
-│ Event occurs    │                    │ Routes to tools  │
+│ Event occurs    │                    │ Routes to dest.  │
 │ Plugin captures │                    │ Logs activity    │
 │ Sends to API    │                    │ Stores config    │
 └─────────────────┘                    └────────┬─────────┘
                                                 │
                                                 ▼
                                        ┌─────────────────┐
-                                       │ External Tools  │
-                                       │ (Airtable, etc) │
+                                       │  Destinations   │
+                                       │ • Airtable      │
+                                       │ • Google Sheets │
+                                       │ • Webhooks      │
                                        └─────────────────┘
 ```
 
 ## What Data is Transmitted?
 
-The plugin transmits event data based on your trigger configuration. This may include:
+The plugin transmits event data based on your automation configuration. This may include:
 
 ### User Information
 - User ID
@@ -50,12 +52,12 @@ The plugin transmits event data based on your trigger configuration. This may in
 
 ## You Control What's Sent
 
-**Important**: Only events with active triggers are transmitted. If you don't have a trigger for `user_created`, no user creation data is sent.
+**Important**: Only events with active automations are transmitted. If you don't have an automation for `user_created`, no user creation data is sent.
 
 The reverse sync feature means:
-- Events are only sent when you have a trigger configured
-- Disabling a trigger stops that event from being sent
-- No manual event selection needed — triggers control everything
+- Events are only sent when you have an automation configured
+- Disabling an automation stops that event from being sent
+- No manual event selection needed — automations control everything
 
 ## Security Measures
 
@@ -98,10 +100,14 @@ $collection->add_external_location_link(
 
 | Right | How to Exercise |
 |-------|-----------------|
-| **Access** | Contact kerem@moodleconnect.com to request data export |
+| **Access** | Use the data export feature in MoodleConnect Settings |
 | **Rectification** | Update data in Moodle; changes sync via events |
-| **Erasure** | Contact kerem@moodleconnect.com for data deletion |
-| **Portability** | Contact kerem@moodleconnect.com for data export |
+| **Erasure** | Use the data deletion feature in MoodleConnect Settings |
+| **Portability** | Export your data in standard format from Settings |
+
+MoodleConnect provides self-service tools for data export and erasure:
+- **Data Export**: Download all your data including account info, sites, automations, and event logs
+- **Data Erasure**: Permanently delete your account and all associated data
 
 ### Data Retention
 
@@ -112,7 +118,7 @@ $collection->add_external_location_link(
 | Scale | 90 days |
 | Enterprise | 365 days |
 
-Event logs are automatically deleted after the retention period. Trigger configurations are retained until you delete them.
+Event logs are automatically deleted after the retention period. Automation configurations are retained until you delete them.
 
 ## Event Limit Notifications
 
@@ -126,14 +132,30 @@ MoodleConnect sends email notifications when you approach your monthly event lim
 
 These emails are sent to your account email address only.
 
-## Third-Party Tools
+## Third-Party Destinations
 
-When you configure triggers to external tools (Airtable, webhooks, etc.):
+When you configure automations to external destinations (Airtable, Google Sheets, webhooks, etc.):
 
 - **You are responsible** for compliance with those services
 - Review their privacy policies
 - Ensure appropriate data processing agreements
 - Consider what data you're sending via field mappings
+
+### Destination-Specific Notes
+
+**Airtable:**
+- Data stored in Airtable's cloud infrastructure
+- Review [Airtable's Privacy Policy](https://airtable.com/privacy)
+
+**Google Sheets:**
+- Data stored in Google's cloud infrastructure
+- MoodleConnect uses a service account (no user OAuth)
+- Review [Google's Privacy Policy](https://policies.google.com/privacy)
+
+**Webhooks:**
+- Data sent to your specified endpoint
+- You control where data goes
+- Ensure your endpoint is secure (HTTPS recommended)
 
 ## Data Processing Agreement
 
@@ -143,30 +165,32 @@ For enterprise customers requiring a DPA, contact kerem@moodleconnect.com.
 
 ### For GDPR Compliance
 
-1. **Document your data flows** — Record what triggers you've configured
+1. **Document your data flows** — Record what automations you've configured
 2. **Update privacy policy** — Inform users about MoodleConnect integration
 3. **Minimize data** — Only map fields you actually need
 4. **Use course filters** — Limit events to relevant courses
-5. **Review regularly** — Audit your triggers periodically
+5. **Review regularly** — Audit your automations periodically
 
 ### For Security
 
 1. **Use strong passwords** — For MoodleConnect account
 2. **Limit admin access** — Only necessary staff should configure the plugin
-3. **Monitor logs** — Review trigger execution logs for anomalies
+3. **Monitor logs** — Review automation execution logs for anomalies
 4. **Keep plugin updated** — Install security updates promptly
 
 ## What MoodleConnect Does NOT Store
 
 - Moodle admin passwords
-- Full event payloads (only logged temporarily)
+- Full event payloads (only logged temporarily per retention period)
 - User passwords or authentication tokens
 - Credit card numbers (handled by Stripe)
 
 ## Contact
 
-For privacy-related inquiries and data requests:
+For privacy-related inquiries:
 - **Email**: kerem@moodleconnect.com
 - **Response Time**: Typically within 48 hours
+
+For data export and erasure, use the self-service tools in your MoodleConnect Settings page.
 
 For the full privacy policy, visit [moodleconnect.com/privacy](https://moodleconnect.com/privacy).
