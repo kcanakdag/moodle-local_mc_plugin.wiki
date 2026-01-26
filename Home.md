@@ -51,8 +51,9 @@ MoodleConnect is a micro-SaaS platform that enables Moodle administrators to aut
 1. **Create a MoodleConnect account** at [moodleconnect.com](https://moodleconnect.com)
 2. **Install the plugin** in your Moodle site
 3. **Click "Connect to MoodleConnect"** in plugin settings
-4. **Create automations** in the MoodleConnect dashboard
-5. Done! Events automatically flow based on your automations.
+4. **Add destinations** in the Automations tab (Airtable, Google Sheets, Webhooks)
+5. **Create automations** to map events to destinations
+6. Done! Events automatically flow based on your automations.
 
 That's it! The plugin handles everything else automatically.
 
