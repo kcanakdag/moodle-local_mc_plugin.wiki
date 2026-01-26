@@ -41,12 +41,13 @@ Now switch to the MoodleConnect web dashboard to set up your automations:
 
 1. Go to [moodleconnect.com](https://moodleconnect.com) and log in
 2. Select your connected site
-3. Go to **Automations** tab — add your destinations (Airtable, Google Sheets, Webhooks)
-4. Create automations:
+3. Go to **Automations** tab
+4. In the **Destinations** section, add your external services (Airtable, Google Sheets, Webhooks)
+5. In the **Automation Rules** section, create automations:
    - Select an event type (e.g., "User Created")
    - Choose a destination
    - Map event fields to destination fields
-5. Save your automation
+6. Save your automation
 
 **Reverse Sync Magic**: When you save an automation, MoodleConnect automatically tells your Moodle plugin to start sending that event type. No manual configuration needed in Moodle!
 
