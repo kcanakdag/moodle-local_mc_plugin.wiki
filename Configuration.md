@@ -35,20 +35,20 @@ Once connected, you'll see:
 
 **That's it!** Your Moodle site is now connected. No need to manually select events or sync schemas — everything is handled automatically.
 
-## Step 3: Create Triggers (in MoodleConnect Dashboard)
+## Step 3: Create Automations (in MoodleConnect Dashboard)
 
 Now switch to the MoodleConnect web dashboard to set up your automations:
 
 1. Go to [moodleconnect.com](https://moodleconnect.com) and log in
 2. Select your connected site
-3. Go to **Connections** tab — add your external tool credentials (e.g., Airtable API key)
-4. Go to **Triggers** tab — create automations:
+3. Go to **Automations** tab — add your destinations (Airtable, Google Sheets, Webhooks)
+4. Create automations:
    - Select an event type (e.g., "User Created")
-   - Choose a destination tool
-   - Map event fields to tool fields
-5. Save your trigger
+   - Choose a destination
+   - Map event fields to destination fields
+5. Save your automation
 
-**Reverse Sync Magic**: When you save a trigger, MoodleConnect automatically tells your Moodle plugin to start sending that event type. No manual configuration needed in Moodle!
+**Reverse Sync Magic**: When you save an automation, MoodleConnect automatically tells your Moodle plugin to start sending that event type. No manual configuration needed in Moodle!
 
 ## How Reverse Sync Works
 
@@ -58,14 +58,14 @@ Traditional plugins require you to:
 3. Hope everything matches up ❌
 
 MoodleConnect's reverse sync:
-1. You create a trigger in the dashboard ✅
+1. You create an automation in the dashboard ✅
 2. MoodleConnect notifies your Moodle plugin ✅
 3. Plugin automatically starts sending those events ✅
 
 This means:
 - Less configuration in Moodle
 - No sync issues between Moodle and dashboard
-- Events are only sent when you have active triggers (saves quota)
+- Events are only sent when you have active automations (saves quota)
 
 ## Health Checks
 
@@ -110,17 +110,17 @@ If you need to reconnect (e.g., changed MoodleConnect account or regenerate cred
 
 1. Click **Reconnect** in the plugin settings
 2. Follow the OAuth flow again
-3. Your existing triggers remain intact
+3. Your existing automations remain intact
 
 ## Disconnecting a Site
 
 If a Moodle admin connects their site to a different MoodleConnect account:
 - The previous connection is automatically disconnected
 - The previous site in MoodleConnect shows as "disconnected"
-- Triggers and configuration are preserved (can reconnect later)
+- Automations and configuration are preserved (can reconnect later)
 
 ## Next Steps
 
-- [[Events]] — Learn about available Moodle events
-- [[Triggers]] — Create powerful automations
+- [[Events]] — Learn about available Moodle events and processing
+- [[Automations]] — Create powerful automations
 - [[Troubleshooting]] — Fix common issues
