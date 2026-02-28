@@ -1,177 +1,308 @@
-# Moodle Actions
+# Automations
 
-Moodle Actions let your automations trigger actions _inside_ Moodle — enroll users, send messages, issue certificates, and more. When an event fires, MoodleConnect dispatches the action back to your Moodle plugin, which executes it inline and returns the result.
+Automations are the engine of MoodleConnect — they define what happens when events occur in Moodle. This guide explains the complete automation workflow.
 
-> **Requires plugin v5.2.0 or higher.**
+## Dashboard Structure
 
-## How It Works
+When you select a site in MoodleConnect, you'll see four tabs:
 
+| Tab | Description |
+|-----|-------------|
+| Overview | Dashboard with metrics, recent activity, and quick actions |
+| Automations | Destinations and automation rules (this is where you set things up) |
+| Events | Available Moodle events synced from your site |
+| Logs | Event processing history and debugging |
+
+## Understanding the Architecture
+
+MoodleConnect uses a simple architecture:
+
+**Destinations → Automations**
+
+- **Destinations**: Site-level connections to external services (Airtable, Google Sheets, Webhooks) or Moodle Actions
+- **Automations**: Event-to-Destination mappings with field mappings and filters
+
+Each automation can have multiple actions, sending data to multiple destinations and/or executing Moodle Actions.
+
+## The Complete Workflow
+
+### Step 1: Add a Destination
+
+Destinations are configured in the Automations tab under the "Destinations" section.
+
+1. Log in to MoodleConnect dashboard
+2. Select your site
+3. Go to **Automations** tab
+4. In the Destinations section, click **Add Destination**
+
+Choose your destination type:
+
+**For Airtable:**
+- Enter your Airtable personal access token
+- Select a Base from the dropdown
+- The destination is ready to use
+
+**For Google Sheets:**
+- Share your spreadsheet with the MoodleConnect service account email (shown in the setup)
+- Select the spreadsheet from the dropdown
+- The destination is ready to use
+
+**For Webhooks:**
+- Enter your webhook URL
+- Select HTTP method (POST, PUT, or PATCH)
+- Add optional custom headers (e.g., Authorization)
+
+Click **Save** to add the destination.
+
+> **Moodle Actions** don't require a separate destination setup — they're available directly in the automation wizard if your plugin is v5.2.0+. See [Moodle Actions](Moodle-Actions) for details.
+
+### Step 2: Create an Automation
+
+Automations are in the Automations tab under "Automation Rules".
+
+1. Click **New Automation**
+2. The automation wizard opens with these steps:
+
+**Step 1 - Select Event:**
+- Choose which Moodle event triggers this automation
+- Events are synced from your Moodle site automatically
+
+**Step 2 - Add Actions:**
+- Select one or more destinations (external or Moodle Actions)
+- Each action sends data to a different destination
+- Click **Add Action** to send to multiple destinations
+
+**Step 3 - Configure Each Action:**
+- For external destinations: select the specific table/sheet, map event fields to destination fields, configure action mode (Create or Upsert)
+- For Moodle Actions: select the action type and configure parameters (course, role, message, etc.)
+
+**Step 4 - Review & Save:**
+- Give your automation a name
+- Optionally set course filters
+- Review the configuration
+- Click **Save**
+
+### Step 3: Map Fields
+
+The field mapper connects event data to destination fields:
+
+**Left side:** Destination fields
+- For Airtable: Column names from your table
+- For Google Sheets: Column headers from your sheet
+- For Webhooks: JSON keys in the payload
+
+**Right side:** Event fields (from Moodle)
+- `{{user.email}}`
+- `{{user.firstname}}`
+- `{{course.fullname}}`
+- `{{timecreated}}`
+
+Example mapping:
 ```
-Event fires in Moodle
-        │
-        ▼
-MoodleConnect receives event
-        │
-        ▼
-Automation matches → Local Action configured
-        │
-        ▼
-MoodleConnect dispatches action back to Moodle plugin
-        │
-        ▼
-Plugin executes action inline (synchronously)
-        │
-        ▼
-Result returned to MoodleConnect → EventLog updated
+Email               ←  {{user.email}}
+First Name          ←  {{user.firstname}}
+Last Name           ←  {{user.lastname}}
+Registration Date   ←  {{timecreated}}
 ```
 
-Unlike external destinations (Airtable, Google Sheets, Webhooks), Moodle Actions execute directly on your Moodle instance. The plugin handles the action synchronously in the same HTTP request — no cron jobs or adhoc tasks needed.
+> **Note:** Moodle Actions don't use field mappings. They use action-specific configuration (course, role, message body, etc.) and pull user data directly from the event payload.
 
-## Supported Actions
+## Multiple Actions per Automation
 
-| Action | Description | Dependency |
-|--------|-------------|------------|
-| **Issue Certificate** | Issue a PDF certificate to the user | `mod_customcert` plugin |
-| **Award Badge** | Award a badge to the user | Core (badges must be enabled) |
-| **Send Message** | Send a Moodle notification to the user | None (core feature) |
-| **Enroll User** | Enroll the user in a course with a role | `enrol_manual` plugin |
-| **Suspend Enrolment** | Suspend or unsuspend a user's enrolment | None (core feature) |
-| **Add to Group** | Add the user to a course group | None (core feature) |
-| **Add to Cohort** | Add the user to a site-wide cohort | None (core feature) |
+A single automation can send data to multiple destinations and execute Moodle Actions:
 
-Actions that depend on optional plugins (like `mod_customcert`) will only appear as available if the plugin is installed on your Moodle site. MoodleConnect detects this automatically via health checks.
+1. In the automation wizard, go to Step 2 (Actions)
+2. Add your first action (select destination or Moodle Action)
+3. Click **Add Action**
+4. Select another destination or Moodle Action
+5. Each action has its own configuration
+6. Actions execute in order
 
-## Setting Up a Moodle Action
+**Use case:** When a user completes a course, issue a certificate (Moodle Action), log it to Airtable, and send a Slack notification via webhook — all in one automation.
 
-### 1. Ensure Plugin v5.2.0+
+## Course Filtering
 
-Update your MoodleConnect plugin to v5.2.0 or later. After upgrading, purge Moodle caches:
+Filter which courses trigger events:
 
-```
-Site administration → Development → Purge caches
-```
+| Mode | Behavior |
+|------|----------|
+| All courses | Events from any course (default) |
+| Include only | Only events from selected courses |
+| Exclude | Events from all courses except selected |
 
-### 2. Create an Automation
+Use cases:
+- Only track completions for specific training courses
+- Exclude test/sandbox courses from notifications
+- Filter enrollments to production courses only
 
-1. Go to MoodleConnect dashboard → your site → **Automations** tab
-2. Click **New Automation**
-3. **Step 1**: Select the triggering event (e.g., "Course Completed")
-4. **Step 2**: Click **Add Action** → under **Moodle Actions**, select the action type (e.g., "Issue Certificate")
-5. **Step 3**: Configure the action (select certificate, course, role, etc.)
-6. **Step 4**: Review and save
+## Destination-Specific Features
 
-### 3. Action Configuration
+### Airtable
 
-Each action type has its own configuration:
+**Action Modes:**
 
-**Issue Certificate**
-- Select the certificate template from a dropdown (fetched from your Moodle site)
-- Optionally send the certificate via email
+| Mode | Behavior |
+|------|----------|
+| Create | Always create new records |
+| Upsert | Create or update based on unique field |
 
-**Award Badge**
-- Select the badge from a dropdown
-- Only site-level badges are listed
+**Unique Key Field** (for upsert mode):
+- Specify which field identifies unique records
+- Email for user records
+- Course ID + User ID for enrollment records
 
-**Send Message**
-- Enter subject and message body
-- Supports `{{variable}}` placeholders (e.g., `{{user.firstname}}`, `{{course.fullname}}`)
-- Choose sender: System (no-reply) or Course teacher
+**Field Behaviors** (for upsert mode):
 
-**Enroll User**
-- Select the target course
-- Select the role (Student, Teacher, etc.)
+| Behavior | Description |
+|----------|-------------|
+| Always | Always update the field (default) |
+| Only if empty | Only update if existing field is empty |
+| Never update | Never update on existing rows, only set on create |
 
-**Suspend Enrolment**
-- Select the course
-- Choose suspend or unsuspend
+### Google Sheets
 
-**Add to Group**
-- Select the course and group
+**Action Modes:**
 
-**Add to Cohort**
-- Select the cohort from a dropdown
+| Mode | Behavior |
+|------|----------|
+| Create | Append new row to sheet |
+| Upsert | Update existing row or append new |
 
-## Combining with External Destinations
+**Field Behaviors** (same as Airtable):
+- `always`: Always update
+- `only_if_empty`: Only update empty cells
+- `never_update`: Never update existing rows
 
-A single automation can include both Moodle Actions and external destinations. For example:
+**Setup Notes:**
+- Share your spreadsheet with the MoodleConnect service account
+- First row must contain column headers
+- Headers are auto-detected when configuring the automation
 
-- **Event**: Course Completed
-- **Action 1**: Issue Certificate (Moodle Action)
-- **Action 2**: Add row to Google Sheets (external)
-- **Action 3**: Send webhook to Slack (external)
+### Webhooks
 
-All actions execute when the event fires.
+**HTTP Methods:**
+- POST (default)
+- PUT
+- PATCH
 
-## Idempotency
+**Custom Headers:**
+- Add authentication headers
+- Set content type
+- Include API keys
 
-Moodle Actions use claim-based idempotency to prevent duplicate side effects. Each action + event combination is tracked with a unique fingerprint. If the same action is dispatched twice (e.g., due to a retry), the plugin detects the duplicate and skips execution.
+**Payload Format:**
+- JSON object with mapped fields
+- Field names become JSON keys
 
-## Error Handling
+### Moodle Actions
 
-Actions return structured error codes:
-
-| Error Type | Retryable | Example |
-|------------|-----------|---------|
-| `invalid_payload` | No | User ID not found in event |
-| `user_not_found` | No | Target user doesn't exist |
-| `course_not_found` | No | Target course doesn't exist |
-| `already_enrolled` | No | User already enrolled |
-| `already_member` | No | User already in group |
-| `execution_exception` | Yes | Temporary Moodle error |
-| `connection_error` | Yes | Network issue reaching Moodle |
-
-Retryable errors follow the same exponential backoff as external destinations (up to 5 retries).
-
-## Capability Detection
-
-MoodleConnect automatically detects which actions your Moodle site supports during health checks. If a required plugin is missing (e.g., `mod_customcert` for certificates), the action appears as unavailable in the automation wizard with an explanation of what's needed.
-
-To refresh capabilities, trigger a health check from the site detail page in the dashboard.
+See the dedicated [Moodle Actions](Moodle-Actions) page for full details on supported actions, configuration, and examples.
 
 ## Real-World Examples
 
-### Auto-Enroll in Follow-Up Course
-- **Event**: Course Completed (Course: "Intro to Safety")
-- **Action**: Enroll User → "Advanced Safety" course as Student
+### Example 1: New Users to Airtable
+**Goal:** Automatically add new Moodle users to an Airtable CRM
 
-### Welcome Message on Enrollment
-- **Event**: User Enrolled
-- **Action**: Send Message → "Welcome to {{course.fullname}}! Check the course overview to get started."
+1. **Destination:** Add Airtable with your token and base
+2. **Automation:**
+   - Event: User Created
+   - Action: Select your Airtable destination
+   - Table: Select your "Students" table
+   - Mappings: First Name ← `{{user.firstname}}`, Email ← `{{user.email}}`, etc.
 
-### Certificate + Spreadsheet on Completion
-- **Event**: Course Completed
-- **Action 1**: Issue Certificate → "Completion Certificate"
-- **Action 2**: Google Sheets → Log completion in tracking spreadsheet
+### Example 2: Course Completions to Google Sheets
+**Goal:** Track course completions in a spreadsheet
 
-### Group Assignment on Enrollment
-- **Event**: User Enrolled (Course: "Workshop 2026")
-- **Action**: Add to Group → "Team A"
+1. **Destination:** Add Google Sheets, share spreadsheet with service account
+2. **Automation:**
+   - Event: Course Completed
+   - Action: Select your Google Sheets destination
+   - Sheet: "Completions"
+   - Mappings: Student Email ← `{{user.email}}`, Course ← `{{course.fullname}}`, etc.
+
+### Example 3: Auto-Enroll on Completion (Moodle Action)
+**Goal:** Enroll users in a follow-up course when they complete a prerequisite
+
+1. **Automation:**
+   - Event: Course Completed
+   - Course Filter: Include only "Intro to Safety"
+   - Action: Moodle Action → Enroll User → "Advanced Safety" as Student
+
+### Example 4: Multi-Action Automation
+**Goal:** Issue certificate, log to spreadsheet, and notify Slack on course completion
+
+1. **Automation:** Course Completed
+   - **Action 1:** Moodle Action → Issue Certificate
+   - **Action 2:** Google Sheets → Log completion
+   - **Action 3:** Webhook → Slack notification
+
+## Managing Automations
+
+### Enable/Disable
+Toggle automations without deleting:
+- Click the toggle switch on the automation card
+- Useful for temporary maintenance
+- When disabled, the event is removed from Moodle's monitored list (reverse sync)
+
+### Viewing Logs
+Check automation execution in the Logs tab:
+- Event received timestamp
+- Processing status (pending, queued, completed, failed)
+- Destination request/response details
+- Error messages and retry attempts
+
+### Editing Automations
+- Click the automation card to edit
+- Modify event, destinations, mappings, or filters
+- Save changes
+- Reverse sync updates Moodle automatically
+
+### Deleting Automations
+- Click the delete icon on the automation card
+- Confirm deletion
+- The automation and its actions are removed
+- Reverse sync updates Moodle to stop sending that event (if no other automations use it)
 
 ## Troubleshooting
 
-**"Requires plugin v5.2.0+"**
-- Update the plugin and purge Moodle caches
+| Issue | Cause | Solution |
+|-------|-------|----------|
+| Automation not firing | Event not occurring | Verify action happens in Moodle |
+| "Destination not found" | Destination deleted | Recreate destination or select different one |
+| "Authentication failed" | Invalid credentials | Update destination credentials |
+| "Field not found" | Wrong field name | Check destination field names |
+| Events filtered | Course filter active | Check course filter settings |
+| Moodle Action unavailable | Plugin too old or dependency missing | Update plugin to v5.2.0+ or install required plugin |
 
-**Action shows as unavailable**
-- The required plugin isn't installed (e.g., `mod_customcert` for certificates)
-- Install the dependency and trigger a health check
+**Debug Checklist:**
+- ✅ Automation enabled?
+- ✅ Destination configured correctly?
+- ✅ Destination credentials valid?
+- ✅ Field mappings match destination?
+- ✅ Course filter not excluding the event?
+- ✅ Event actually occurring in Moodle?
+- ✅ For Moodle Actions: plugin v5.2.0+ installed?
 
-**Action fails with "User not found"**
-- The event payload doesn't contain a valid user ID
-- Check that the triggering event includes user data
+Enable debug mode in the Moodle plugin to see events in real-time.
 
-**Action fails with "Manual enrolment not enabled"**
-- Enable the manual enrolment plugin for the target course
-- Go to Course → Participants → Enrolment methods → Enable "Manual enrolments"
+## Best Practices
 
-## Pending Claim Recovery
+- **Name clearly**: Use descriptive names like "New Users → CRM" not "Automation 1"
+- **Test first**: Create a test record before enabling for production
+- **Use course filters**: Reduce noise and save action quota
+- **Monitor logs**: Check logs regularly for errors
+- **Start simple**: Begin with one action, add more later
+- **Use upsert wisely**: Prevents duplicate records when events may fire multiple times
 
-In rare cases (e.g., server crash during execution), action claims may get stuck in a pending state. A CLI tool is available for administrators:
+## Limits by Plan
 
-```bash
-# List orphaned pending claims
-php local/mc_plugin/cli/cleanup_pending_claims.php --list
+| Plan | Automations | Actions/Month | Log Retention |
+|------|-------------|---------------|---------------|
+| Free | Unlimited | 100 | 7 days |
+| Pro | Unlimited | 5,000 | 30 days |
+| Scale | Unlimited | 25,000 | 90 days |
+| Enterprise | Unlimited | Unlimited | 365 days |
 
-# Delete orphaned claims older than 1 hour
-php local/mc_plugin/cli/cleanup_pending_claims.php --delete --yes --age=3600
-```
+Actions are counted per outgoing action (each destination or Moodle Action in an automation counts as one action). A single event triggering 3 actions = 3 actions counted.
+
+See [FAQ](FAQ) for more about plans and limits.
