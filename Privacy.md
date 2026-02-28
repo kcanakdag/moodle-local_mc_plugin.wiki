@@ -9,7 +9,7 @@ This page explains how MoodleConnect handles data and helps you maintain complia
 │   Your Moodle   │───── HTTPS ───────▶│  MoodleConnect   │
 │     Server      │◀──────────────────│     Service      │
 │                 │   Reverse Sync     │                  │
-│ Event occurs    │                    │ Routes to dest.  │
+│ Event occurs    │   + Local Actions  │ Routes to dest.  │
 │ Plugin captures │                    │ Logs activity    │
 │ Sends to API    │                    │ Stores config    │
 └─────────────────┘                    └────────┬─────────┘
@@ -27,37 +27,41 @@ This page explains how MoodleConnect handles data and helps you maintain complia
 
 The plugin transmits event data based on your automation configuration. This may include:
 
-### User Information
+**User Information**
 - User ID
 - Username
 - Email address
 - First and last name
 - ID number (if set)
 
-### Course Information
+**Course Information**
 - Course ID
 - Course name
 - Category
 
-### Activity Data
+**Activity Data**
 - Submissions
 - Grades
 - Completions
 - Timestamps
 
-### Event Metadata
+**Event Metadata**
 - Event type
 - Timestamp
 - Context information
 
-## You Control What's Sent
+### You Control What's Sent
 
-**Important**: Only events with active automations are transmitted. If you don't have an automation for `user_created`, no user creation data is sent.
+**Important:** Only events with active automations are transmitted. If you don't have an automation for `user_created`, no user creation data is sent.
 
 The reverse sync feature means:
 - Events are only sent when you have an automation configured
 - Disabling an automation stops that event from being sent
 - No manual event selection needed — automations control everything
+
+### Moodle Actions
+
+For [Moodle Actions](Moodle-Actions), MoodleConnect dispatches action instructions _back_ to your Moodle plugin. The action executes on your own Moodle instance — the actual operation (enrolling a user, sending a message, etc.) happens entirely within your infrastructure. MoodleConnect only receives the success/failure result.
 
 ## Security Measures
 
@@ -99,20 +103,20 @@ $collection->add_external_location_link(
 ### Data Subject Rights
 
 | Right | How to Exercise |
-|-------|-----------------|
-| **Access** | Use the data export feature in MoodleConnect Settings |
-| **Rectification** | Update data in Moodle; changes sync via events |
-| **Erasure** | Use the data deletion feature in MoodleConnect Settings |
-| **Portability** | Export your data in standard format from Settings |
+|-------|----------------|
+| Access | Use the data export feature in MoodleConnect Settings |
+| Rectification | Update data in Moodle; changes sync via events |
+| Erasure | Use the data deletion feature in MoodleConnect Settings |
+| Portability | Export your data in standard format from Settings |
 
 MoodleConnect provides self-service tools for data export and erasure:
 - **Data Export**: Download all your data including account info, sites, automations, and event logs
 - **Data Erasure**: Permanently delete your account and all associated data
 
-### Data Retention
+## Data Retention
 
 | Plan | Log Retention |
-|------|---------------|
+|------|--------------|
 | Free | 7 days |
 | Pro | 30 days |
 | Scale | 90 days |
@@ -120,15 +124,15 @@ MoodleConnect provides self-service tools for data export and erasure:
 
 Event logs are automatically deleted after the retention period. Automation configurations are retained until you delete them.
 
-## Event Limit Notifications
+## Action Limit Notifications
 
-MoodleConnect sends email notifications when you approach your monthly event limit:
+MoodleConnect sends email notifications when you approach your monthly action limit:
 
 | Threshold | Notification |
-|-----------|--------------|
+|-----------|-------------|
 | 80% | Warning email |
 | 100% | Limit reached email |
-| 110% | Events blocked email |
+| 110% | Actions blocked email |
 
 These emails are sent to your account email address only.
 
@@ -136,7 +140,7 @@ These emails are sent to your account email address only.
 
 When you configure automations to external destinations (Airtable, Google Sheets, webhooks, etc.):
 
-- **You are responsible** for compliance with those services
+- **You** are responsible for compliance with those services
 - Review their privacy policies
 - Ensure appropriate data processing agreements
 - Consider what data you're sending via field mappings
@@ -157,6 +161,11 @@ When you configure automations to external destinations (Airtable, Google Sheets
 - You control where data goes
 - Ensure your endpoint is secure (HTTPS recommended)
 
+**Moodle Actions:**
+- Actions execute on your own Moodle instance
+- No data leaves your infrastructure for the action itself
+- Only the result status is reported back to MoodleConnect
+
 ## Data Processing Agreement
 
 For enterprise customers requiring a DPA, contact kerem@moodleconnect.com.
@@ -164,7 +173,6 @@ For enterprise customers requiring a DPA, contact kerem@moodleconnect.com.
 ## Recommendations
 
 ### For GDPR Compliance
-
 1. **Document your data flows** — Record what automations you've configured
 2. **Update privacy policy** — Inform users about MoodleConnect integration
 3. **Minimize data** — Only map fields you actually need
@@ -172,7 +180,6 @@ For enterprise customers requiring a DPA, contact kerem@moodleconnect.com.
 5. **Review regularly** — Audit your automations periodically
 
 ### For Security
-
 1. **Use strong passwords** — For MoodleConnect account
 2. **Limit admin access** — Only necessary staff should configure the plugin
 3. **Monitor logs** — Review automation execution logs for anomalies
