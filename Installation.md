@@ -59,7 +59,6 @@ Then visit **Site administration → Notifications** to complete the installatio
 ## Verifying Installation
 
 After installation, verify the plugin is working:
-
 1. Go to **Site administration → Plugins → Local plugins**
 2. You should see "MoodleConnect" in the list
 3. Click on it to access the settings page
@@ -67,13 +66,12 @@ After installation, verify the plugin is working:
 ## Upgrading
 
 To upgrade to a newer version:
-
 1. Download the new version
 2. Replace the `local/mc_plugin` folder with the new files
 3. Visit **Site administration → Notifications**
 4. Moodle will run any necessary database upgrades
 
-> **Important**: Plugin version 5.0.0 or higher is required for full functionality including reverse sync and event limit management.
+> **Important:** Plugin version **5.2.0** or higher is recommended for full functionality including reverse sync, action limit management, and Moodle Actions.
 
 ## Uninstalling
 
@@ -81,8 +79,8 @@ To upgrade to a newer version:
 2. Find "MoodleConnect" and click **Uninstall**
 3. Confirm the uninstallation
 
-> **Note**: Uninstalling removes all plugin settings. Your data in MoodleConnect service remains intact.
+> **Note:** Uninstalling removes all plugin settings. Your data in MoodleConnect service remains intact.
 
 ## Next Steps
 
-Once installed, proceed to [[Configuration]] to connect your site.
+Once installed, proceed to [Configuration](Configuration) to connect your site.
