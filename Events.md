@@ -1,199 +1,213 @@
-# Events
+# Frequently Asked Questions
 
-MoodleConnect can capture any Moodle event. This page explains how events work, their processing lifecycle, and lists commonly used events.
+## General
 
-## How Events Work
+### What is MoodleConnect?
+MoodleConnect is a service that connects your Moodle LMS to external tools like Airtable, Google Sheets, webhooks, and more. It captures Moodle events and routes them to your configured destinations — and can also execute actions back inside Moodle — based on automations you define.
 
-1. **Something happens in Moodle** (user enrolls, submits assignment, etc.)
-2. **Moodle fires an event** with relevant data
-3. **MoodleConnect plugin checks** if this event has an active automation
-4. **If yes, data is sent** to MoodleConnect via secure API
-5. **Event is queued** for processing by background workers
-6. **Automations execute** and data flows to your configured destinations
+### Is MoodleConnect free?
+MoodleConnect offers a free tier with:
+- Unlimited automations
+- 100 actions/month
+- 7-day log retention
 
-## Automatic Event Selection
+Paid plans offer higher action limits and longer retention. All plans have unlimited automations.
 
-You don't need to manually select events in Moodle! Here's how it works:
+### Do I need coding skills?
+No! MoodleConnect is designed for administrators without programming experience. The visual interface lets you:
+- Connect with one click
+- Map fields with drag-and-drop
+- Configure destinations with simple forms
 
-1. You create an automation in MoodleConnect dashboard for "User Created"
-2. MoodleConnect sends a **reverse sync** to your Moodle plugin
-3. Plugin automatically starts capturing `\core\event\user_created`
-4. When you delete the automation, the plugin stops sending that event
+### Is my data secure?
+Yes. MoodleConnect uses:
+- HTTPS encryption for all communication
+- HMAC-SHA256 signatures for request authentication
+- Encrypted credential storage
+- No sensitive data stored in Moodle
 
-This means:
-- **No manual event selection** in Moodle settings
-- **No schema sync buttons** to click
-- **Events only sent when needed** (saves your monthly quota)
+## Installation & Setup
 
-## Event Processing Lifecycle
+### Which Moodle versions are supported?
+Moodle 4.0 and higher. The plugin is tested against:
+- Moodle 4.0 (PHP 7.4, 8.0)
+- Moodle 4.5 LTS (PHP 8.1, 8.3)
+- Moodle 5.0 (PHP 8.2, 8.4)
 
-When an event is received from Moodle, it goes through several stages:
+### What plugin version do I need?
+Version **5.2.0** or higher is recommended for full functionality including:
+- Reverse sync (automatic event configuration)
+- Action limit management
+- Health checks
+- **Moodle Actions** (enroll users, send messages, issue certificates, etc.)
 
-```
-received → pending → queued → processing → completed
-                                    ↓
-                              retrying → failed
-```
+### Can I install on Moodle Cloud?
+It depends on your Moodle Cloud plan. Some plans allow plugin installation, others don't. Check with your Moodle Cloud provider.
 
-### Event Statuses
+### Does it work with Totara?
+The plugin is designed for standard Moodle. It may work with Totara but isn't officially tested or supported.
 
-| Status | Description |
-|--------|-------------|
-| `received` | Event arrived from Moodle, base log created |
-| `pending` | Event matched automations, awaiting job queue |
-| `queued` | Job enqueued, waiting for worker |
-| `processing` | Worker is executing the job |
-| `completed` | Success! Data sent to destination |
-| `retrying` | Failed with retryable error, scheduled for retry |
-| `failed` | Exhausted retries or non-retryable error |
-| `blocked` | Event rejected due to limit exceeded (110%+) |
+## Configuration
 
-### Retry Logic
+### Do I need to select events in Moodle?
+No! MoodleConnect uses **reverse sync** — when you create an automation in the dashboard, the plugin is automatically told which events to send. No manual event selection needed.
 
-MoodleConnect automatically retries failed events with exponential backoff:
+### Can I connect multiple Moodle sites?
+Yes! Each Moodle site connects independently. In your MoodleConnect dashboard, each site appears separately with its own automations and logs.
 
-| Attempt | Delay |
-|---------|-------|
-| 1st retry | 30 seconds |
-| 2nd retry | 2 minutes |
-| 3rd retry | 10 minutes |
-| 4th retry | 30 minutes |
-| 5th retry | 1 hour |
+### What if I change my Moodle URL?
+You'll need to reconnect. Click "Reconnect" in plugin settings after changing your URL. Your automations and configuration are preserved.
 
-After 5 failed attempts, the event is marked as `failed`.
+### What happens if someone else connects my Moodle site?
+If a Moodle admin connects the site to a different MoodleConnect account, the previous connection is automatically disconnected. The Moodle admin controls where the plugin sends data.
 
-**Retryable errors** (will be retried):
-- Server errors (5xx responses)
-- Timeouts
-- Connection errors
-- Rate limit exceeded (429)
+## Events
 
-**Non-retryable errors** (fail immediately):
-- Authentication failures (401, 403)
-- Invalid requests (400)
-- Not found errors (404)
+### Which events can I capture?
+Any Moodle event! Common ones include:
+- User created/updated/deleted
+- Course enrollments
+- Course completions
+- Assignment submissions
+- Quiz attempts
+- Grade changes
 
-### Rate Limiting
+### Are custom events supported?
+Yes, if your custom plugin fires standard Moodle events, MoodleConnect can capture them.
 
-MoodleConnect respects external API rate limits:
+### How often are events sent?
+Events are sent in real-time as they occur. There's no batching or delay.
 
-| Destination | Rate Limit |
-|-------------|------------|
-| Airtable | 5 requests/second per base |
-| Google Sheets | 60 requests/minute per spreadsheet |
-| Webhooks | 10 requests/second per domain |
+### Can I filter events by course?
+Yes! When creating an automation, you can:
+- Send events from all courses (default)
+- Include only specific courses
+- Exclude specific courses
 
-When rate limited, jobs are re-queued with precise delays (up to 50 re-queues before failing).
+### What happens if an action fails?
+MoodleConnect automatically retries failed actions with exponential backoff:
+- 1st retry: 30 seconds
+- 2nd retry: 2 minutes
+- 3rd retry: 10 minutes
+- 4th retry: 30 minutes
+- 5th retry: 1 hour
 
-## Event Data Structure
+After 5 attempts, the action is marked as failed. You can see all attempts in the Logs tab.
 
-Each event contains:
+## Automations
 
-| Field | Description |
+### How many automations can I create?
+Unlimited on all plans! Create as many automations as you need.
+
+### Can one event trigger multiple actions?
+Yes! A single automation can have multiple actions, each sending to different destinations or executing different Moodle Actions with different configurations.
+
+### What destinations are supported?
+Currently:
+- **Airtable** — Full support with create/upsert modes and field behaviors
+- **Google Sheets** — Full support with create/upsert modes and field behaviors
+- **Webhooks** — Any HTTP endpoint (Zapier, Make, n8n, custom APIs, etc.)
+- **Moodle Actions** — Execute actions inside Moodle (enroll users, send messages, issue certificates, award badges, suspend enrolments, add to groups, add to cohorts)
+
+More integrations coming soon!
+
+### What are Moodle Actions?
+Moodle Actions let your automations trigger actions _inside_ Moodle. Instead of sending data to an external service, the action is dispatched back to your Moodle plugin for execution. See [Moodle Actions](Moodle-Actions) for full details.
+
+## Action Limits
+
+### What are actions?
+An "action" is any outgoing operation triggered by an automation — sending a row to Airtable, appending to Google Sheets, firing a webhook, or executing a Moodle Action. Each destination in an automation counts as one action.
+
+For example: one event triggering an automation with 3 actions (Airtable + Google Sheets + Moodle Action) = 3 actions counted.
+
+### What happens if I exceed my action limit?
+MoodleConnect uses a tiered approach:
+
+| Usage | What Happens |
 |-------|-------------|
-| `eventname` | Full event class name (e.g., `\core\event\user_created`) |
-| `timecreated` | Unix timestamp when event occurred |
-| `user` | Full user object with email, name, etc. |
-| `course` | Course object (if applicable) |
-| `other` | Event-specific additional data |
+| 80% | Email warning sent |
+| 100% | Email notification, actions continue (grace period) |
+| 110% | Actions blocked until next month |
 
-The plugin enriches events with full user profiles, course details, and related data automatically.
+When blocked, the Moodle plugin is notified and stops sending events to save resources.
 
-## Event Categories
+### When does my action count reset?
+Monthly, based on your account creation date.
 
-### User Events
+### Do failed actions count against my limit?
+Yes, all actions that are enqueued count regardless of processing outcome.
 
-| Event | Fires When |
-|-------|------------|
-| `\core\event\user_created` | New user account created |
-| `\core\event\user_updated` | User profile updated |
-| `\core\event\user_deleted` | User account deleted |
-| `\core\event\user_loggedin` | User logs in |
-| `\core\event\user_loggedout` | User logs out |
+### Do retries count against my limit?
+No, only the initial action counts. Retries don't consume additional quota.
 
-### Enrollment Events
+## Billing
 
-| Event | Fires When |
-|-------|------------|
-| `\core\event\user_enrolment_created` | User enrolled in course |
-| `\core\event\user_enrolment_deleted` | User unenrolled from course |
-| `\core\event\user_enrolment_updated` | Enrollment modified |
-| `\core\event\role_assigned` | Role assigned to user |
-| `\core\event\role_unassigned` | Role removed from user |
+### What are the plan limits?
 
-### Course Events
+| Plan | Actions/Month | Log Retention | Price |
+|------|---------------|---------------|-------|
+| Free | 100 | 7 days | $0 |
+| Pro | 5,000 | 30 days | $29/mo ($23/mo yearly) |
+| Scale | 25,000 | 90 days | $79/mo ($63/mo yearly) |
+| Enterprise | Unlimited | 365 days | Contact us |
 
-| Event | Fires When |
-|-------|------------|
-| `\core\event\course_created` | New course created |
-| `\core\event\course_updated` | Course settings changed |
-| `\core\event\course_deleted` | Course deleted |
-| `\core\event\course_viewed` | User views course page |
-| `\core\event\course_completed` | User completes course |
+All plans include unlimited automations and sites.
 
-### Activity Events
+### Is there a money-back guarantee?
+Yes! First-time paid subscribers get a 14-day money-back guarantee. If you're not satisfied, request a full refund within 14 days of your first subscription.
 
-| Event | Fires When |
-|-------|------------|
-| `\mod_assign\event\assessable_submitted` | Assignment submitted |
-| `\mod_quiz\event\attempt_submitted` | Quiz attempt submitted |
-| `\mod_forum\event\post_created` | Forum post created |
-| `\mod_forum\event\discussion_created` | Forum discussion started |
-| `\core\event\course_module_completion_updated` | Activity completion changed |
+### How do I upgrade my plan?
+Log in to moodleconnect.com, go to Settings, and click "Manage Subscription" to access the billing portal.
 
-### Grade Events
+### Can I cancel anytime?
+Yes, you can cancel at any time. Your subscription continues until the end of the billing period.
 
-| Event | Fires When |
-|-------|------------|
-| `\core\event\user_graded` | Grade assigned to user |
-| `\core\event\grade_deleted` | Grade deleted |
+## Troubleshooting
 
-### Group Events
+### Events aren't being sent
+1. Check plugin is connected (green status in Moodle)
+2. Verify you have active automations in the dashboard
+3. Enable debug mode and check the log
+4. Ensure plugin version is 5.2.0+
 
-| Event | Fires When |
-|-------|------------|
-| `\core\event\group_member_added` | User added to group |
-| `\core\event\group_member_removed` | User removed from group |
-| `\core\event\group_created` | New group created |
+See [Troubleshooting](Troubleshooting) for detailed steps.
 
-## Course Filtering
+### How do I test if it's working?
+1. Create an automation for "User Created"
+2. Create a test user in Moodle
+3. Check the Logs tab in MoodleConnect dashboard
+4. Verify data appears in your destination
 
-MoodleConnect supports filtering events by course. When creating an automation, you can:
+### Where are the logs?
+- **Plugin debug log**: `{moodledata}/moodleconnect_debug.log`
+- **Automation execution logs**: MoodleConnect dashboard → Site → Logs
 
-- **All courses**: Send events from any course (default)
-- **Include only**: Only send events from specific courses
-- **Exclude**: Send events from all courses except specific ones
+### What do the event statuses mean?
 
-Course filters are applied at both the Moodle plugin level (to save bandwidth) and the MoodleConnect backend (for reliability).
+| Status | Meaning |
+|--------|---------|
+| received | Event arrived from Moodle |
+| pending | Matched automation, awaiting queue |
+| queued | In job queue, waiting for worker |
+| processing | Worker is executing |
+| completed | Successfully sent to destination |
+| retrying | Failed, scheduled for retry |
+| failed | Exhausted all retries |
+| blocked | Rejected due to limit exceeded |
 
-## Custom Events
+## Privacy & Compliance
 
-If your Moodle has custom plugins that fire standard Moodle events, MoodleConnect can capture them too. Just create an automation for the custom event type in the dashboard.
+### Is MoodleConnect GDPR compliant?
+Yes. The plugin includes a Privacy API implementation that:
+- Declares what data is transmitted externally
+- Documents data handling practices
+- Supports data subject requests
 
-## Finding Event Names
+### What data leaves my Moodle server?
+Only data from events that have active automations. You control exactly what's transmitted through your automation configuration. For Moodle Actions, the action is dispatched back to your own Moodle instance — data stays within your infrastructure.
 
-To discover available events:
+### Can I delete transmitted data?
+Contact kerem@moodleconnect.com for data deletion requests, or use the self-service data export and erasure tools in your MoodleConnect Settings page.
 
-1. Enable **Debug Mode** in plugin settings
-2. Perform actions in Moodle
-3. Check the debug log to see event names
-4. Use those event names when creating automations
-
-Or browse the [Moodle Events Documentation](https://docs.moodle.org/dev/Events_API).
-
-## Viewing Event Logs
-
-In the MoodleConnect dashboard, go to your site's **Logs** tab to see:
-
-- All received events
-- Processing status and timestamps
-- Error messages for failed events
-- Request/response details for debugging
-
-## Best Practices
-
-1. **Start with common events** — User created, enrollment, completion
-2. **Use course filters** — Reduce noise by filtering to relevant courses
-3. **Consider volume** — High-frequency events (like `course_viewed`) use more quota
-4. **Test first** — Use debug mode to verify events fire as expected
-5. **Monitor logs** — Check the Logs tab regularly for failed events
+See [Privacy](Privacy) for full details.
