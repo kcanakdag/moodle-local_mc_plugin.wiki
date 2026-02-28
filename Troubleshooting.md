@@ -6,7 +6,7 @@ This guide helps you diagnose and fix common issues with the MoodleConnect plugi
 
 ### "Failed to connect to MoodleConnect"
 
-**Causes & Solutions:**
+Causes & Solutions:
 
 1. **Firewall blocking outbound requests**
    - Ensure your server can reach `https://moodleconnect.com`
@@ -17,19 +17,18 @@ This guide helps you diagnose and fix common issues with the MoodleConnect plugi
    - Verify your SSL cert is valid and not expired
 
 3. **Plugin version too old**
-   - Version 5.0.0+ is required
+   - Version 5.2.0+ is recommended
    - Check your version in plugin settings
    - Update to the latest release
 
-### Connection times out
-
-- Check server timeout settings
-- Verify no proxy is interfering
-- Try during off-peak hours
+4. **Connection times out**
+   - Check server timeout settings
+   - Verify no proxy is interfering
+   - Try during off-peak hours
 
 ### "Plugin update required" error
 
-Your plugin version is below 5.0.0. Update to the latest version:
+Your plugin version is below the minimum required. Update to the latest version:
 1. Download from [GitHub Releases](https://github.com/kcanakdag/moodle-local_mc_plugin/releases)
 2. Replace the plugin files
 3. Run Moodle upgrade
@@ -43,14 +42,14 @@ Your plugin version is below 5.0.0. Update to the latest version:
    - Should show green "Connected" status
    - If not, click "Reconnect"
 
-2. **Verify you have active triggers**
-   - Events only send when there's a trigger for that event type
-   - Check MoodleConnect dashboard → Triggers tab
-   - Ensure triggers are enabled (not disabled)
+2. **Verify you have active automations**
+   - Events only send when there's an automation for that event type
+   - Check MoodleConnect dashboard → Automations tab
+   - Ensure automations are enabled (not disabled)
 
 3. **Check plugin version**
-   - Must be v5.0.0 or higher for reverse sync
-   - Older versions require manual event selection
+   - Must be v5.2.0 or higher for all features
+   - Older versions may lack reverse sync support
 
 4. **Enable Debug Mode**
    ```
@@ -72,24 +71,64 @@ Your plugin version is below 5.0.0. Update to the latest version:
    php admin/cli/purge_caches.php
    ```
 
-### Events blocked due to limit exceeded
+### Actions blocked due to limit exceeded
 
 If you see "Event blocked (limit exceeded)" in the debug log:
-- You've exceeded 110% of your monthly event limit
-- Events are paused until next month
+- You've exceeded 110% of your monthly action limit
+- Actions are paused until next month
 - Upgrade your plan or wait for the monthly reset
 
 ### Events filtered by course filter
 
 If you see "Event filtered by course filter" in the debug log:
-- The event's course doesn't match your trigger's course filter
-- Check trigger settings in the dashboard
+- The event's course doesn't match your automation's course filter
+- Check automation settings in the dashboard
 - Adjust course filter or set to "All courses"
+
+## Moodle Actions Issues
+
+### "Requires plugin v5.2.0+"
+
+- Update the MoodleConnect plugin to v5.2.0 or later
+- Purge Moodle caches after upgrading
+- Trigger a health check from the MoodleConnect dashboard
+
+### Moodle Action shows as unavailable
+
+- The required plugin isn't installed on your Moodle site
+- For example, "Issue Certificate" requires `mod_customcert`
+- Install the dependency, then trigger a health check to refresh capabilities
+
+### Moodle Action fails with "User not found"
+
+- The event payload doesn't contain a valid user ID
+- Ensure the triggering event includes user data
+- Check the Logs tab for detailed error information
+
+### Moodle Action fails with "Manual enrolment not enabled"
+
+- The manual enrolment plugin isn't enabled for the target course
+- Go to Course → Participants → Enrolment methods → Enable "Manual enrolments"
+
+### Moodle Action fails with "Already enrolled" / "Already member"
+
+- The user is already enrolled in the course or already a member of the group
+- This is not retried (permanent error) — the desired state already exists
+
+### Pending claims stuck
+
+In rare cases (server crash during execution), action claims may get stuck:
+```bash
+# List orphaned pending claims
+php local/mc_plugin/cli/cleanup_pending_claims.php --list
+
+# Delete orphaned claims older than 1 hour
+php local/mc_plugin/cli/cleanup_pending_claims.php --delete --yes --age=3600
+```
 
 ## Debug Mode
 
 ### Enabling Debug Mode
-
 1. Go to plugin settings
 2. Check **Enable Debug Mode**
 3. Save changes
@@ -105,19 +144,19 @@ Log format:
 2025-01-15 10:30:46 | Event blocked (limit exceeded): \core\event\user_enrolment_created
 ```
 
-### What the log shows
+What the log shows:
 
 | Message | Meaning |
 |---------|---------|
 | Event received | Event fired in Moodle |
-| Event filtered by course filter | Event didn't match trigger's course filter |
-| Event blocked (limit exceeded) | Monthly limit exceeded, event not sent |
+| Event filtered by course filter | Event didn't match automation's course filter |
+| Event blocked (limit exceeded) | Monthly action limit exceeded, event not sent |
 | Sending to MoodleConnect | Event being transmitted |
 | Response: 200 OK | Successfully received |
 
 ### Disable After Debugging
 
-> **Important**: Debug mode generates log files. Always disable in production.
+> **Important:** Debug mode generates log files. Always disable in production.
 
 ## Health Check Issues
 
@@ -135,7 +174,6 @@ Log format:
    - Try reconnecting to regenerate credentials
 
 ### "Authentication failed" in health check
-
 - Site key or secret may be invalid
 - Click "Reconnect" in plugin settings to regenerate
 
@@ -151,8 +189,7 @@ The plugin uses asynchronous event handling and shouldn't impact performance. If
 4. **Check server resources** — CPU, memory, network
 
 ### High API usage
-
-- Review your triggers — disable unnecessary ones
+- Review your automations — disable unnecessary ones
 - Use course filters to reduce event volume
 - Consider upgrading plan for higher limits
 
@@ -160,48 +197,45 @@ The plugin uses asynchronous event handling and shouldn't impact performance. If
 
 | Error | Meaning | Solution |
 |-------|---------|----------|
-| `Plugin update required` | Version too old | Update to v5.0.0+ |
-| `Invalid site_key` | Credentials corrupted | Reconnect to MoodleConnect |
-| `HMAC signature mismatch` | Secret key mismatch | Reconnect to MoodleConnect |
-| `Rate limit exceeded` | Too many requests | Reduce events or upgrade plan |
-| `Connection refused` | Can't reach API | Check firewall/network |
-| `Event limit exceeded` | Over 110% of quota | Upgrade plan or wait for reset |
+| Plugin update required | Version too old | Update to v5.2.0+ |
+| Invalid site_key | Credentials corrupted | Reconnect to MoodleConnect |
+| HMAC signature mismatch | Secret key mismatch | Reconnect to MoodleConnect |
+| Rate limit exceeded | Too many requests | Reduce actions or upgrade plan |
+| Connection refused | Can't reach API | Check firewall/network |
+| Action limit exceeded | Over 110% of quota | Upgrade plan or wait for reset |
 
 ## Common Scenarios
 
-### Trigger created but no events
-
-1. Verify the event actually occurs in Moodle
-2. Check trigger is enabled
-3. Check course filter isn't excluding the event
-4. Enable debug mode to see if events are received
+### Automation created but no events
+- Verify the event actually occurs in Moodle
+- Check automation is enabled
+- Check course filter isn't excluding the event
+- Enable debug mode to see if events are received
 
 ### Events received but not processed
-
-1. Check the Logs tab in MoodleConnect dashboard
-2. Look for error messages in log entries
-3. Verify tool credentials are valid
-4. Check field mappings are correct
+- Check the Logs tab in MoodleConnect dashboard
+- Look for error messages in log entries
+- Verify destination credentials are valid
+- Check field mappings are correct
 
 ### Duplicate records in Airtable
-
-1. Use "Upsert" mode instead of "Create"
-2. Set a unique key field (e.g., email)
-3. Check for multiple triggers for same event
+- Use "Upsert" mode instead of "Create"
+- Set a unique key field (e.g., email)
+- Check for multiple automations for same event
 
 ## Getting Help
 
 If you can't resolve an issue:
 
-1. **Gather information**:
+1. **Gather information:**
    - Moodle version
    - PHP version
-   - Plugin version (must be 5.0.0+)
+   - Plugin version (must be 5.2.0+)
    - Debug log excerpt
    - Steps to reproduce
 
-2. **Check existing issues**: [GitHub Issues](https://github.com/kcanakdag/moodle-local_mc_plugin/issues)
+2. **Check existing issues:** [GitHub Issues](https://github.com/kcanakdag/moodle-local_mc_plugin/issues)
 
 3. **Open a new issue** with gathered information
 
-4. **Contact support**: kerem@moodleconnect.com
+4. **Contact support:** kerem@moodleconnect.com
